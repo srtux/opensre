@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from integrations.config_models import (
     CoralogixIntegrationConfig,
+    GcpIntegrationConfig,
     GrafanaIntegrationConfig,
     HoneycombIntegrationConfig,
 )
 from integrations.coralogix.client import CoralogixClient
 from integrations.datadog.client import DatadogClient, DatadogConfig
 from integrations.elasticsearch.client import ElasticsearchClient, ElasticsearchConfig
+from integrations.gcp.client import GcpClient
 from integrations.grafana.client import get_grafana_client_from_credentials
 from integrations.honeycomb.client import HoneycombClient
 from integrations.splunk.client import SplunkClient, SplunkConfig
@@ -161,6 +163,31 @@ def validate_coralogix_integration(
             f"DataPrime returned {result.get('total', 0)} row(s)."
         ),
     )
+
+
+def validate_gcp_integration(
+    *,
+    project_id: str,
+    credentials_file: str = "",
+    location: str = "global",
+) -> IntegrationHealthResult:
+    """Validate GCP observability access via Cloud Logging list API."""
+    try:
+        gcp_config = GcpIntegrationConfig.model_validate(
+            {
+                "project_id": project_id,
+                "credentials_file": credentials_file,
+                "location": location,
+            }
+        )
+    except Exception as err:
+        return IntegrationHealthResult(ok=False, detail=str(err))
+
+    client = GcpClient(gcp_config)
+    probe = client.probe_access()
+    if not probe.ok:
+        return IntegrationHealthResult(ok=False, detail=probe.detail)
+    return IntegrationHealthResult(ok=True, detail=probe.detail)
 
 
 def validate_splunk_integration(

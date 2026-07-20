@@ -32,6 +32,7 @@ from surfaces.cli.wizard.integration_validators.mcp_validators import (
 from surfaces.cli.wizard.integration_validators.observability import (
     validate_coralogix_integration,
     validate_datadog_integration,
+    validate_gcp_integration,
     validate_grafana_integration,
     validate_honeycomb_integration,
     validate_opensearch_integration,
@@ -55,6 +56,7 @@ __all__ = [
     "validate_dagster_integration",
     "validate_datadog_integration",
     "validate_discord_bot",
+    "validate_gcp_integration",
     "validate_github_mcp_integration",
     "validate_gitlab_integration",
     "validate_google_docs_integration",

@@ -28,6 +28,7 @@ from integrations.config_models import (
     CoralogixIntegrationConfig,
     DatadogIntegrationConfig,
     DiscordBotConfig,
+    GcpIntegrationConfig,
     GrafanaIntegrationConfig,
     GroundcoverIntegrationConfig,
     HelmIntegrationConfig,
@@ -53,6 +54,7 @@ from integrations.dagster import classify as _classify_dagster
 from integrations.datadog import classify as _classify_datadog
 from integrations.discord import classify as _classify_discord
 from integrations.effective_models import EffectiveIntegrations
+from integrations.gcp import classify as _classify_gcp
 from integrations.github.mcp import build_github_mcp_config
 from integrations.github.mcp import classify as _classify_github
 from integrations.gitlab import DEFAULT_GITLAB_BASE_URL, build_gitlab_config
@@ -289,6 +291,7 @@ _CLASSIFIERS: dict[str, _ClassifyFn] = {
     "bitbucket": _classify_bitbucket,
     "snowflake": _classify_snowflake,
     "azure": _classify_azure,
+    "gcp": _classify_gcp,
     "openobserve": _classify_openobserve,
     "opensearch": _classify_opensearch,
     "splunk": _classify_splunk,
@@ -1419,6 +1422,34 @@ def load_env_integrations() -> list[dict[str, Any]]:
                 },
             )
         )
+
+    gcp_project = (
+        os.getenv("GCP_PROJECT", "").strip()
+        or os.getenv("GOOGLE_CLOUD_PROJECT", "").strip()
+        or os.getenv("VERTEX_PROJECT", "").strip()
+    )
+    if gcp_project:
+        try:
+            gcp_config = GcpIntegrationConfig.model_validate(
+                {
+                    "project_id": gcp_project,
+                    "credentials_file": (
+                        os.getenv("GCP_CREDENTIALS_FILE", "").strip()
+                        or os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "").strip()
+                        or os.getenv("VERTEX_CREDENTIALS", "").strip()
+                    ),
+                    "location": os.getenv("GCP_LOCATION", "global").strip() or "global",
+                    "max_results": safe_int(os.getenv("GCP_MAX_RESULTS", "50"), 50),
+                }
+            )
+            integrations.append(
+                _active_env_record(
+                    "gcp",
+                    gcp_config.model_dump(exclude={"integration_id"}),
+                )
+            )
+        except Exception as exc:
+            _report_env_loader_failure(exc, integration="gcp")
 
     openobserve_url = os.getenv("OPENOBSERVE_URL", "").strip()
     openobserve_token = resolve_env_credential("OPENOBSERVE_TOKEN")

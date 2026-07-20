@@ -1,0 +1,119 @@
+---
+title: "Google Cloud Observability"
+description: "Connect Cloud Logging, Cloud Monitoring, and Cloud Trace so OpenSRE can pull GCP evidence during investigations"
+---
+
+OpenSRE queries Google Cloud observability APIs with Application Default Credentials (or a service-account JSON file):
+
+| Tool | API | Purpose |
+| --- | --- | --- |
+| `query_gcp_logs` | Cloud Logging `entries:list` | Error and application log entries |
+| `query_gcp_metrics` | Cloud Monitoring `timeSeries` | Metric time series (CPU, custom metrics, …) |
+| `query_gcp_traces` | Cloud Trace v1 | List traces or fetch a single trace + spans |
+
+## Prerequisites
+
+- A GCP project with the **Cloud Logging**, **Cloud Monitoring**, and **Cloud Trace** APIs enabled (as needed)
+- Identity with read access, for example:
+  - `roles/logging.viewer`
+  - `roles/monitoring.viewer`
+  - `roles/cloudtrace.user`
+- Network access from OpenSRE to `*.googleapis.com` over HTTPS
+
+## Setup
+
+### Option 1: Environment variables
+
+```bash
+export GCP_PROJECT=my-gcp-project
+export GCP_LOCATION=global          # optional
+export GCP_MAX_RESULTS=50           # optional, capped at 200
+
+# Auth — pick one:
+gcloud auth application-default login
+# or:
+export GCP_CREDENTIALS_FILE=/path/to/service-account.json
+# GOOGLE_APPLICATION_CREDENTIALS is also honored
+```
+
+When Vertex is already configured, OpenSRE also accepts `VERTEX_PROJECT` / `VERTEX_CREDENTIALS` as fallbacks for the project id and credentials path.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `GCP_PROJECT` | — | **Required.** GCP project id |
+| `GCP_LOCATION` | `global` | Informational default location |
+| `GCP_CREDENTIALS_FILE` | — | Optional path to a service-account JSON file |
+| `GCP_MAX_RESULTS` | `50` | Per-query row/series cap (hard max 200) |
+
+### Option 2: Onboarding wizard
+
+```bash
+opensre onboard
+```
+
+Choose **Google Cloud Observability** under Observability. The wizard stores project settings in `~/.opensre/integrations.json` and writes non-secret keys to `.env`.
+
+### Option 3: Persistent store
+
+```json
+{
+  "version": 1,
+  "integrations": [
+    {
+      "id": "gcp-prod",
+      "service": "gcp",
+      "status": "active",
+      "credentials": {
+        "project_id": "my-gcp-project",
+        "credentials_file": "/path/to/service-account.json",
+        "location": "global",
+        "max_results": 50
+      }
+    }
+  ]
+}
+```
+
+## Tools
+
+### Logs
+
+```text
+query_gcp_logs project_id=my-gcp-project filter_query='severity>=ERROR' minutes=60
+```
+
+Uses [Cloud Logging filters](https://cloud.google.com/logging/docs/view/logging-query-language).
+
+### Metrics
+
+```text
+query_gcp_metrics project_id=my-gcp-project filter_query='metric.type = "compute.googleapis.com/instance/cpu/utilization"'
+```
+
+Uses [Monitoring filters](https://cloud.google.com/monitoring/api/v3/filters).
+
+### Traces
+
+```text
+query_gcp_traces project_id=my-gcp-project minutes=60
+query_gcp_traces project_id=my-gcp-project trace_id=<hex-trace-id>
+```
+
+## Pair with Vertex Gemini
+
+For LLM + GCP evidence in one project:
+
+```bash
+export LLM_PROVIDER=vertex
+export VERTEX_PROJECT=my-gcp-project
+export VERTEX_LOCATION=us-central1
+export GCP_PROJECT=my-gcp-project
+gcloud auth application-default login
+```
+
+## Verify
+
+```bash
+opensre integrations verify
+# or re-run onboard and select Google Cloud Observability
+```

@@ -298,6 +298,14 @@ INTEGRATION_SPECS: tuple[IntegrationSpec, ...] = (
         verify_order=30,
     ),
     IntegrationSpec(
+        service="gcp",
+        aliases=("google cloud", "gcp observability", "cloud logging"),
+        has_verifier=True,
+        direct_effective=True,
+        setup_order=36,
+        verify_order=47,
+    ),
+    IntegrationSpec(
         service="openobserve",
         aliases=("open observe",),
         has_verifier=True,

@@ -1091,6 +1091,38 @@ class AzureIntegrationConfig(StrictConfigModel):
         return max(1, min(v, 500))
 
 
+class GcpIntegrationConfig(StrictConfigModel):
+    """Normalized Google Cloud observability credentials (Logging / Monitoring / Trace).
+
+    Auth is ambient: Application Default Credentials or a service-account JSON path.
+    """
+
+    project_id: str
+    credentials_file: str = ""
+    location: str = "global"
+    max_results: int = 50
+    integration_id: str = ""
+
+    _normalize_strs = field_validator(
+        "project_id", "credentials_file", "location", "integration_id", mode="before"
+    )(normalize_str())
+
+    @field_validator("location", mode="before")
+    @classmethod
+    def _default_location(cls, value: object) -> str:
+        text = str(value or "").strip()
+        return text or "global"
+
+    @field_validator("max_results", mode="before")
+    @classmethod
+    def _clamp_max_results(cls, value: object) -> int:
+        try:
+            v: int = int(value)  # type: ignore[arg-type,call-overload]
+        except (TypeError, ValueError):
+            return 50
+        return max(1, min(v, 200))
+
+
 class OpenObserveIntegrationConfig(StrictConfigModel):
     """Normalized OpenObserve credentials used by resolution and tool flows."""
 

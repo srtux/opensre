@@ -18,6 +18,7 @@ from surfaces.cli.wizard.env_sync import sync_env_secret, sync_env_values
 from surfaces.cli.wizard.integration_health import (
     validate_coralogix_integration,
     validate_datadog_integration,
+    validate_gcp_integration,
     validate_grafana_integration,
     validate_honeycomb_integration,
     validate_opensearch_integration,
@@ -264,6 +265,56 @@ def _configure_coralogix() -> tuple[str, str]:
                 }
             )
             return "Coralogix", str(env_path)
+        _console.print(f"[{SECONDARY}]Try again or press Ctrl+C to cancel.[/]")
+
+
+def _configure_gcp() -> tuple[str, str]:
+    _, credentials = _integration_defaults("gcp")
+    _console.print(
+        f"[{SECONDARY}]Auth uses Application Default Credentials "
+        "(gcloud auth application-default login) or a service-account JSON path.[/]"
+    )
+    while True:
+        project_id = _prompt_value(
+            "GCP project id",
+            default=_string_value(credentials.get("project_id")),
+        )
+        credentials_file = _prompt_value(
+            "Service-account JSON path (optional — leave empty for ADC)",
+            default=_string_value(credentials.get("credentials_file")),
+            allow_empty=True,
+        )
+        location = _prompt_value(
+            "Default location (informational)",
+            default=_string_value(credentials.get("location"), "global"),
+            allow_empty=True,
+        )
+        with _console.status("Validating GCP observability access...", spinner="dots"):
+            result = validate_gcp_integration(
+                project_id=project_id,
+                credentials_file=credentials_file,
+                location=location or "global",
+            )
+        _render_integration_result("Google Cloud", result)
+        if result.ok:
+            upsert_integration(
+                "gcp",
+                {
+                    "credentials": {
+                        "project_id": project_id,
+                        "credentials_file": credentials_file,
+                        "location": location or "global",
+                    }
+                },
+            )
+            env_path = sync_env_values(
+                {
+                    "GCP_PROJECT": project_id,
+                    "GCP_LOCATION": location or "global",
+                    "GCP_CREDENTIALS_FILE": credentials_file,
+                }
+            )
+            return "Google Cloud", str(env_path)
         _console.print(f"[{SECONDARY}]Try again or press Ctrl+C to cancel.[/]")
 
 

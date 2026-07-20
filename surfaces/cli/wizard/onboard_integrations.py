@@ -44,6 +44,12 @@ ONBOARD_INTEGRATION_CHOICES: tuple[Choice, ...] = (
         hint="Query logs from Coralogix DataPrime",
     ),
     Choice(
+        value="gcp",
+        label="Google Cloud Observability",
+        group="Observability",
+        hint="Cloud Logging, Monitoring, and Trace (ADC)",
+    ),
+    Choice(
         value="sentry",
         label="Sentry",
         group="Observability",

@@ -29,6 +29,7 @@ from surfaces.cli.wizard.configurators.jenkins import _configure_jenkins
 from surfaces.cli.wizard.configurators.observability import (
     _configure_coralogix,
     _configure_datadog,
+    _configure_gcp,
     _configure_grafana,
     _configure_grafana_local,
     _configure_honeycomb,
@@ -83,6 +84,7 @@ def _configure_selected_integrations() -> tuple[list[str], str | None]:
         "datadog": _configure_datadog,
         "honeycomb": _configure_honeycomb,
         "coralogix": _configure_coralogix,
+        "gcp": _configure_gcp,
         "slack": _configure_slack,
         "discord": _configure_discord,
         "telegram": _configure_telegram,
@@ -117,6 +119,7 @@ def _configure_selected_integrations() -> tuple[list[str], str | None]:
         "datadog": "datadog",
         "honeycomb": "honeycomb",
         "coralogix": "coralogix",
+        "gcp": "google cloud",
         "slack": "slack",
         "discord": "discord",
         "telegram": "telegram",

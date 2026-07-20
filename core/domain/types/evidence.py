@@ -47,6 +47,7 @@ EvidenceSource = Literal[
     "betterstack",
     "snowflake",
     "azure",
+    "gcp",
     "openobserve",
     "opensearch",
     "alertmanager",
