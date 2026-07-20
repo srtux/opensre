@@ -25,6 +25,7 @@ OpenSRE is provider-agnostic: bring your own model. Selection is controlled by t
 | GitHub Copilot CLI| `copilot`| `copilot login` or `gh auth login` (CLI) | Copilot CLI default                           | Copilot CLI default                             |
 | xAI Groq API key | `groq`      | `GROQ_API_KEY`                  | `llama-3.3-70b-versatile`                     | `llama-3.1-8b-instant`                          |
 | Azure OpenAI | `azure-openai` | `AZURE_OPENAI_API_KEY` + resource URL | `gpt-5.4-mini` (deployment name)            | `gpt-5.4-mini` (deployment name)                 |
+| Google Vertex AI (Gemini) | `vertex` | ADC (`gcloud auth application-default login`) or `VERTEX_CREDENTIALS` + `VERTEX_PROJECT` | `gemini-2.5-pro` | `gemini-2.5-flash` |
 | xAI Grok Build CLI | `grok-cli` | `grok login` (CLI)             | Grok Build CLI default                        | Grok Build CLI default                          |
 | Pi CLI (BYOK)| `pi`          | provider API key env or `pi` → `/login` | Pi configured model (`PI_MODEL` to override) | same as reasoning model |
 
@@ -82,19 +83,19 @@ A shared `LLM_MAX_TOKENS` (default `4096`) controls the response token budget fo
 
 ## LiteLLM transport
 
-OpenSRE can route **hosted API providers** through [LiteLLM](https://docs.litellm.ai/) instead of native vendor SDKs. This is opt-in for most providers and **required** for Azure OpenAI.
+OpenSRE can route **hosted API providers** through [LiteLLM](https://docs.litellm.ai/) instead of native vendor SDKs. This is opt-in for most providers and **required** for Azure OpenAI and Vertex AI.
 
 | Command / variable | What it does |
 | ------------------ | ------------ |
 | `export OPENSRE_LLM_TRANSPORT=litellm` | Route API providers through LiteLLM |
 | unset or `export OPENSRE_LLM_TRANSPORT=sdk` | Use native SDK clients (default) |
-| `opensre onboard` → **Azure OpenAI** | Writes `OPENSRE_LLM_TRANSPORT=litellm` automatically |
+| `opensre onboard` → **Azure OpenAI** or **Vertex AI** | Writes `OPENSRE_LLM_TRANSPORT=litellm` automatically |
 
 **CLI-backed providers** (`codex`, `claude-code`, `copilot`, `pi`, etc.) always use their subprocess path — LiteLLM does not affect them.
 
 ### Providers supported via LiteLLM
 
-When `OPENSRE_LLM_TRANSPORT=litellm` (or when using `LLM_PROVIDER=azure-openai`), OpenSRE builds investigation tool schemas the same way as the SDK path and passes them to `litellm.completion(..., tools=..., tool_choice="auto")`. LiteLLM handles provider routing; OpenSRE keeps schema normalization, retries, and message replay.
+When `OPENSRE_LLM_TRANSPORT=litellm` (or when using `LLM_PROVIDER=azure-openai` / `vertex`), OpenSRE builds investigation tool schemas the same way as the SDK path and passes them to `litellm.completion(..., tools=..., tool_choice="auto")`. LiteLLM handles provider routing; OpenSRE keeps schema normalization, retries, and message replay.
 
 | `LLM_PROVIDER` | Native SDK path (default) | LiteLLM path | Notes |
 | -------------- | ------------------------- | ------------ | ----- |
@@ -109,6 +110,7 @@ When `OPENSRE_LLM_TRANSPORT=litellm` (or when using `LLM_PROVIDER=azure-openai`)
 | `groq` | OpenAI-compatible SDK | `openai/<model>` + Groq base URL | Opt-in |
 | `ollama` | OpenAI-compatible SDK | `openai/<model>` + `${OLLAMA_HOST}/v1` | Opt-in |
 | `azure-openai` | — | `azure/<deployment>` | **Always** via LiteLLM |
+| `vertex` | — | `vertex_ai/<model>` + project/location | **Always** via LiteLLM; ADC or service account |
 
 The native OpenAI SDK transport uses the Responses API for GPT-5.6 agent tool calls, including
 replaying reasoning and function-call items between tool steps. Older OpenAI models and
@@ -262,6 +264,34 @@ export GEMINI_TOOLCALL_MODEL=gemini-3.1-flash-lite-preview
 ```
 
 Uses Google's OpenAI-compatible endpoint at `https://generativelanguage.googleapis.com/v1beta/openai/`. Get an API key at [aistudio.google.com](https://aistudio.google.com/app/apikey).
+
+### Google Vertex AI (Gemini)
+
+```bash
+export LLM_PROVIDER=vertex
+export VERTEX_PROJECT=my-gcp-project
+export VERTEX_LOCATION=us-central1   # optional; default us-central1
+# Auth — pick one:
+#   gcloud auth application-default login
+#   export VERTEX_CREDENTIALS=/path/to/service-account.json
+#   # or export GOOGLE_APPLICATION_CREDENTIALS=...
+# Optional model overrides (Vertex publisher model ids):
+export VERTEX_REASONING_MODEL=gemini-2.5-pro
+export VERTEX_CLASSIFICATION_MODEL=gemini-2.5-flash
+export VERTEX_TOOLCALL_MODEL=gemini-2.5-flash
+```
+
+Vertex **always** routes through LiteLLM (`vertex_ai/<model>`). This is separate from
+`LLM_PROVIDER=gemini` (AI Studio API key). Enable the Vertex AI API on the project and grant
+the caller `roles/aiplatform.user` (or equivalent). Onboarding writes `OPENSRE_LLM_TRANSPORT=litellm`
+and persists `VERTEX_PROJECT` / `VERTEX_LOCATION`.
+
+In the interactive shell:
+
+```bash
+/model set vertex gemini-2.5-pro
+/model set vertex gemini-2.5-pro --toolcall-model gemini-2.5-flash
+```
 
 ### NVIDIA NIM
 

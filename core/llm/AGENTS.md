@@ -33,9 +33,10 @@ Default path is **native vendor SDKs** (`OPENSRE_LLM_TRANSPORT` unset or `sdk`).
 **LiteLLM path** (`OPENSRE_LLM_TRANSPORT=litellm`): routes hosted API providers through
 `core/llm/transports/litellm/routing.py` instead of `core/llm/transports/sdk/*`.
 
-**Azure OpenAI** (`LLM_PROVIDER=azure-openai`) **always** uses LiteLLM — even when
-`OPENSRE_LLM_TRANSPORT` is unset. Onboarding writes `OPENSRE_LLM_TRANSPORT=litellm` to
-`.env`; switching away from Azure removes that key so other providers return to SDK routing.
+**Azure OpenAI** (`LLM_PROVIDER=azure-openai`) and **Vertex AI** (`LLM_PROVIDER=vertex`)
+**always** use LiteLLM — even when `OPENSRE_LLM_TRANSPORT` is unset. Onboarding writes
+`OPENSRE_LLM_TRANSPORT=litellm` to `.env`; switching away removes that key so other
+providers return to SDK routing.
 
 Dispatch entrypoints — all routing lives in **one** place, `core/llm/factory.py`;
 construction lives in `core/llm/client_builders.py`:
@@ -86,6 +87,18 @@ Azure uses **deployment names** (not public OpenAI model IDs) and a resource **b
 
 Do not add a separate Azure client class — extend `transports/litellm/routing.py` and helpers in
 `providers/azure_openai.py`.
+
+### Vertex AI Gemini (`vertex`)
+
+Vertex uses **GCP project + location** and ambient credentials (ADC or service-account JSON):
+
+- `VERTEX_PROJECT` (required), `VERTEX_LOCATION` (default `us-central1`)
+- Optional `VERTEX_CREDENTIALS` path to a service-account JSON file
+- `VERTEX_*_MODEL` env vars hold Vertex publisher model ids (e.g. `gemini-2.5-pro`)
+- LiteLLM model string: `vertex_ai/<model>` via `vertex_litellm_model()`; request kwargs
+  pass `vertex_project` / `vertex_location` / optional `vertex_credentials`
+
+Helpers live in `providers/vertex_ai.py`; routing is always LiteLLM (same pattern as Azure).
 
 For investigation tool calling details, see
 [`docs/investigation-tool-calling.md`](../../docs/investigation-tool-calling.md).

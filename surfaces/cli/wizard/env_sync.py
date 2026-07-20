@@ -329,11 +329,13 @@ def sync_provider_env(
     classification_env = _classification_model_env(resolved_model_provider)
     if classification_env:
         active_non_secret.add(classification_env)
-    if provider.value == "azure-openai":
+    if provider.value in ("azure-openai", "vertex"):
         if provider.endpoint_env:
             active_non_secret.add(provider.endpoint_env)
         if provider.api_version_env:
             active_non_secret.add(provider.api_version_env)
+        if provider.value == "vertex":
+            active_non_secret.add("VERTEX_CREDENTIALS")
     # A ``host`` credential (e.g. the Ollama host) is non-secret runtime config
     # that the wizard persists to ``.env`` — keep it as an active key so this
     # sync does not strip it back out in the same wizard run (see #3291).
@@ -366,6 +368,28 @@ def sync_provider_env(
             )
             if preserved_base:
                 values[provider.endpoint_env] = preserved_base
+    if provider.value == "vertex":
+        values[LLM_TRANSPORT_ENV] = "litellm"
+        if provider.api_version_env:
+            from core.llm.providers.vertex_ai import resolve_vertex_location
+
+            values[provider.api_version_env] = resolve_vertex_location(
+                _env_value_from_lines(lines, provider.api_version_env)
+                or os.getenv(provider.api_version_env, "")
+            )
+        if provider.endpoint_env:
+            preserved_project = (
+                _env_value_from_lines(lines, provider.endpoint_env)
+                or os.getenv(provider.endpoint_env, "").strip()
+            )
+            if preserved_project:
+                values[provider.endpoint_env] = preserved_project
+        preserved_credentials = (
+            _env_value_from_lines(lines, "VERTEX_CREDENTIALS")
+            or os.getenv("VERTEX_CREDENTIALS", "").strip()
+        )
+        if preserved_credentials:
+            values["VERTEX_CREDENTIALS"] = preserved_credentials
     if extra_env:
         values.update(extra_env)
 

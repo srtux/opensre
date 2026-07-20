@@ -123,6 +123,13 @@ GEMINI_REASONING_MODEL = "gemini-3.1-pro-preview"
 GEMINI_CLASSIFICATION_MODEL = "gemini-3-flash-preview"
 GEMINI_TOOLCALL_MODEL = "gemini-3.1-flash-lite-preview"
 
+# Vertex AI Gemini model constants (publisher model ids on Vertex; LiteLLM prefix applied at runtime).
+# Override via VERTEX_REASONING_MODEL / VERTEX_CLASSIFICATION_MODEL / VERTEX_TOOLCALL_MODEL.
+VERTEX_REASONING_MODEL = "gemini-2.5-pro"
+VERTEX_CLASSIFICATION_MODEL = "gemini-2.5-flash"
+VERTEX_TOOLCALL_MODEL = "gemini-2.5-flash"
+DEFAULT_VERTEX_LOCATION = "us-central1"
+
 # NVIDIA NIM model constants
 # Verified safe defaults from the NVIDIA API Catalog (build.nvidia.com).
 # Override via NVIDIA_REASONING_MODEL, NVIDIA_TOOLCALL_MODEL, or NVIDIA_MODEL env vars.
@@ -175,6 +182,7 @@ LLMProvider = Literal[
     "minimax",
     "groq",
     "azure-openai",
+    "vertex",
     "codex",
     "cursor",
     "claude-code",
@@ -195,6 +203,7 @@ PROVIDER_ANTHROPIC: LLMProvider = "anthropic"
 PROVIDER_OPENAI: LLMProvider = "openai"
 PROVIDER_BEDROCK: LLMProvider = "bedrock"
 PROVIDER_OLLAMA: LLMProvider = "ollama"
+PROVIDER_VERTEX: LLMProvider = "vertex"
 
 
 def get_configured_llm_provider() -> str:
@@ -355,6 +364,25 @@ def _llm_settings_env_payload(provider: str) -> dict[str, object]:
             os.getenv("AZURE_OPENAI_MODEL", AZURE_OPENAI_TOOLCALL_MODEL),
         ).strip()
         or AZURE_OPENAI_TOOLCALL_MODEL,
+        "vertex_project": os.getenv("VERTEX_PROJECT", "").strip(),
+        "vertex_location": os.getenv("VERTEX_LOCATION", DEFAULT_VERTEX_LOCATION).strip()
+        or DEFAULT_VERTEX_LOCATION,
+        "vertex_credentials": os.getenv("VERTEX_CREDENTIALS", "").strip(),
+        "vertex_reasoning_model": os.getenv(
+            "VERTEX_REASONING_MODEL",
+            os.getenv("VERTEX_MODEL", VERTEX_REASONING_MODEL),
+        ).strip()
+        or VERTEX_REASONING_MODEL,
+        "vertex_classification_model": os.getenv(
+            "VERTEX_CLASSIFICATION_MODEL",
+            os.getenv("VERTEX_MODEL", VERTEX_CLASSIFICATION_MODEL),
+        ).strip()
+        or VERTEX_CLASSIFICATION_MODEL,
+        "vertex_toolcall_model": os.getenv(
+            "VERTEX_TOOLCALL_MODEL",
+            os.getenv("VERTEX_MODEL", VERTEX_TOOLCALL_MODEL),
+        ).strip()
+        or VERTEX_TOOLCALL_MODEL,
         "bedrock_reasoning_model": os.getenv(
             "BEDROCK_REASONING_MODEL", BEDROCK_REASONING_MODEL
         ).strip()
@@ -389,6 +417,9 @@ class LLMSettings(StrictConfigModel):
     azure_openai_api_key: str = ""
     azure_openai_base_url: str = ""
     azure_openai_api_version: str = DEFAULT_AZURE_OPENAI_API_VERSION
+    vertex_project: str = ""
+    vertex_location: str = DEFAULT_VERTEX_LOCATION
+    vertex_credentials: str = ""
     ollama_model: str = DEFAULT_OLLAMA_MODEL
     ollama_host: str = DEFAULT_OLLAMA_HOST
     anthropic_reasoning_model: str = ANTHROPIC_REASONING_MODEL
@@ -418,6 +449,9 @@ class LLMSettings(StrictConfigModel):
     azure_openai_reasoning_model: str = AZURE_OPENAI_REASONING_MODEL
     azure_openai_classification_model: str = AZURE_OPENAI_CLASSIFICATION_MODEL
     azure_openai_toolcall_model: str = AZURE_OPENAI_TOOLCALL_MODEL
+    vertex_reasoning_model: str = VERTEX_REASONING_MODEL
+    vertex_classification_model: str = VERTEX_CLASSIFICATION_MODEL
+    vertex_toolcall_model: str = VERTEX_TOOLCALL_MODEL
     bedrock_reasoning_model: str = BEDROCK_REASONING_MODEL
     bedrock_classification_model: str = BEDROCK_CLASSIFICATION_MODEL
     bedrock_toolcall_model: str = BEDROCK_TOOLCALL_MODEL
@@ -460,6 +494,8 @@ class LLMSettings(StrictConfigModel):
             raise ValueError(
                 "LLM provider 'azure-openai' requires AZURE_OPENAI_BASE_URL to be set."
             )
+        if self.provider == "vertex" and not self.vertex_project:
+            raise ValueError("LLM provider 'vertex' requires VERTEX_PROJECT to be set.")
         return self
 
     @classmethod
@@ -619,6 +655,13 @@ AZURE_OPENAI_LLM_CONFIG = LLMModelConfig(
     reasoning_model=AZURE_OPENAI_REASONING_MODEL,
     classification_model=AZURE_OPENAI_CLASSIFICATION_MODEL,
     toolcall_model=AZURE_OPENAI_TOOLCALL_MODEL,
+    max_tokens=DEFAULT_MAX_TOKENS,
+)
+
+VERTEX_LLM_CONFIG = LLMModelConfig(
+    reasoning_model=VERTEX_REASONING_MODEL,
+    classification_model=VERTEX_CLASSIFICATION_MODEL,
+    toolcall_model=VERTEX_TOOLCALL_MODEL,
     max_tokens=DEFAULT_MAX_TOKENS,
 )
 

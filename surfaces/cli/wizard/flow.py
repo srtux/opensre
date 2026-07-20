@@ -66,6 +66,9 @@ from surfaces.cli.wizard.integration_health import IntegrationHealthResult
 from surfaces.cli.wizard.probes import ProbeResult, probe_local_target, probe_remote_target
 from surfaces.cli.wizard.store import get_store_path, save_local_config
 from surfaces.cli.wizard.validation import build_demo_action_response as _build_demo_action_response
+from surfaces.cli.wizard.vertex_ai import (
+    ensure_endpoint_settings as ensure_vertex_endpoint_settings,
+)
 
 WIZARD_TOTAL_STEPS = 4
 _CLI_SUBSCRIPTION_LOGIN_ARGS: dict[str, tuple[str, ...]] = {
@@ -772,8 +775,12 @@ def run_wizard(_argv: list[str] | None = None) -> int:
                 if azure_env is None:
                     force_repick = True
                     continue
-                provider_extra_env = azure_env
-                os.environ.update(azure_env)
+                vertex_env = ensure_vertex_endpoint_settings(provider)
+                if vertex_env is None:
+                    force_repick = True
+                    continue
+                provider_extra_env = {**azure_env, **vertex_env}
+                os.environ.update(provider_extra_env)
         else:
             assert saved_provider is not None
             provider = saved_provider
@@ -815,8 +822,12 @@ def run_wizard(_argv: list[str] | None = None) -> int:
             if azure_env is None:
                 force_repick = True
                 continue
-            provider_extra_env = azure_env
-            os.environ.update(azure_env)
+            vertex_env = ensure_vertex_endpoint_settings(provider)
+            if vertex_env is None:
+                force_repick = True
+                continue
+            provider_extra_env = {**azure_env, **vertex_env}
+            os.environ.update(provider_extra_env)
 
         if change_provider:
             try:
@@ -834,7 +845,7 @@ def run_wizard(_argv: list[str] | None = None) -> int:
             except WizardBack:
                 force_repick = True
                 continue
-        elif model_provider.models or provider.value == "azure-openai":
+        elif model_provider.models or provider.value in ("azure-openai", "vertex"):
             current_display = model or "CLI default"
             _console.print(f"[{SECONDARY}]current model  {current_display}[/]")
             if _confirm("Change model?", default=False):

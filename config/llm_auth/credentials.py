@@ -200,6 +200,25 @@ def status(provider: str) -> CredentialStatus:
         )
 
     if spec.credential_kind == "ambient":
+        if spec.value == "vertex":
+            project = os.getenv("VERTEX_PROJECT", "").strip()
+            location = (
+                os.getenv("VERTEX_LOCATION", "").strip()
+                or os.getenv("VERTEXAI_LOCATION", "").strip()
+                or "us-central1"
+            )
+            return CredentialStatus(
+                provider=spec.value,
+                configured=bool(project),
+                source="ambient" if project else "none",
+                verified=bool(project),
+                stale=False,
+                detail=(
+                    f"Vertex project '{project}' ({location}); uses ADC or VERTEX_CREDENTIALS."
+                    if project
+                    else "VERTEX_PROJECT is not set."
+                ),
+            )
         region = os.getenv("AWS_REGION", "").strip() or os.getenv("AWS_DEFAULT_REGION", "").strip()
         return CredentialStatus(
             provider=spec.value,

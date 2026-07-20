@@ -19,6 +19,11 @@ from core.llm.providers.openai_compat_providers import (
     is_openai_compat_provider,
     resolve_openai_compat_provider,
 )
+from core.llm.providers.vertex_ai import (
+    is_vertex_provider,
+    resolve_vertex_request_kwargs,
+    vertex_litellm_model,
+)
 from core.llm.transports.litellm.clients import LiteLLMAgentClient, LiteLLMLLMClient
 from core.llm.types import ModelType
 
@@ -51,6 +56,17 @@ def build_litellm_agent_client(settings: Any, provider: str) -> LiteLLMAgentClie
             api_base=azure["api_base"],
             api_version=azure["api_version"],
             api_key_env=azure["api_key_env"],
+        )
+
+    if is_vertex_provider(provider):
+        from config.config import VERTEX_LLM_CONFIG
+
+        vertex = resolve_vertex_request_kwargs(settings, model_type="reasoning")
+        return LiteLLMAgentClient(
+            litellm_model=vertex["litellm_model"],
+            max_tokens=VERTEX_LLM_CONFIG.max_tokens,
+            api_key_env=vertex["api_key_env"],
+            extra_completion_kwargs=vertex["extra_completion_kwargs"],
         )
 
     if is_openai_compat_provider(provider):
@@ -120,6 +136,24 @@ def build_litellm_llm_client(
             api_version=azure["api_version"],
             api_key_env=azure["api_key_env"],
             usage_callback=usage_callback,
+        )
+
+    if is_vertex_provider(provider):
+        from config.config import VERTEX_LLM_CONFIG
+
+        vertex = resolve_vertex_request_kwargs(settings, model_type=model_type)
+        raw_fallback = _fallback("vertex")
+        vertex_fallback_model: str | None = None
+        if raw_fallback:
+            vertex_fallback_model = vertex_litellm_model(raw_fallback)
+        return LiteLLMLLMClient(
+            litellm_model=vertex["litellm_model"],
+            model_fallback=vertex_fallback_model,
+            max_tokens=VERTEX_LLM_CONFIG.max_tokens,
+            api_key_env=vertex["api_key_env"],
+            extra_completion_kwargs=vertex["extra_completion_kwargs"],
+            usage_callback=usage_callback,
+            provider_label="Vertex AI",
         )
 
     if is_openai_compat_provider(provider):

@@ -129,6 +129,18 @@ def validate_provider_credentials(
             api_version=os.getenv(provider.api_version_env, "").strip(),
         )
 
+    if provider.value == "vertex":
+        from surfaces.cli.wizard.vertex_ai import (
+            validate_credentials as validate_vertex_credentials,
+        )
+
+        return validate_vertex_credentials(
+            model=model,
+            project=os.getenv(provider.endpoint_env, "").strip(),
+            location=os.getenv(provider.api_version_env, "").strip(),
+            credentials=os.getenv("VERTEX_CREDENTIALS", "").strip(),
+        )
+
     anthropic_client_cls, anthropic_auth_error = _load_anthropic_client()
     openai_client_cls, openai_auth_error = load_openai_client()
 

@@ -49,11 +49,14 @@ def _emit_llm_config() -> None:
         "bedrock": "BEDROCK_MODEL",
         "minimax": "MINIMAX_REASONING_MODEL",
         "ollama": "OLLAMA_MODEL",
+        "vertex": "VERTEX_REASONING_MODEL",
+        "azure-openai": "AZURE_OPENAI_REASONING_MODEL",
     }
 
     key_env = get_llm_provider_api_key_env(provider) or {
         "bedrock": "AWS_DEFAULT_REGION",
         "ollama": "OLLAMA_HOST",
+        "vertex": "VERTEX_PROJECT",
     }.get(provider, "")
     key_value = os.getenv(key_env, "") if key_env and auth_status.source == "env" else ""
     model_env = model_env_by_provider.get(provider, "")

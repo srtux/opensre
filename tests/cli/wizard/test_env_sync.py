@@ -495,6 +495,32 @@ def test_sync_provider_env_sets_and_clears_azure_litellm_transport(tmp_path, mon
     assert os.environ["OPENSRE_LLM_TRANSPORT"] == "litellm"
 
 
+def test_sync_provider_env_sets_vertex_litellm_transport(tmp_path, monkeypatch) -> None:
+    env_path = tmp_path / ".env"
+    vertex = PROVIDER_BY_VALUE["vertex"]
+    env_path.write_text("LLM_PROVIDER=anthropic\n", encoding="utf-8")
+
+    sync_provider_env(
+        provider=vertex,
+        model="gemini-2.5-pro",
+        toolcall_model="gemini-2.5-flash",
+        extra_env={
+            "VERTEX_PROJECT": "demo-project",
+            "VERTEX_LOCATION": "europe-west1",
+        },
+        env_path=env_path,
+    )
+
+    content = env_path.read_text(encoding="utf-8")
+    assert "LLM_PROVIDER=vertex\n" in content
+    assert "OPENSRE_LLM_TRANSPORT=litellm\n" in content
+    assert "VERTEX_PROJECT=demo-project\n" in content
+    assert "VERTEX_LOCATION=europe-west1\n" in content
+    assert "VERTEX_REASONING_MODEL=gemini-2.5-pro\n" in content
+    assert "VERTEX_TOOLCALL_MODEL=gemini-2.5-flash\n" in content
+    assert os.environ["OPENSRE_LLM_TRANSPORT"] == "litellm"
+
+
 def test_sync_provider_env_preserves_azure_endpoint_on_model_switch(tmp_path, monkeypatch) -> None:
     env_path = tmp_path / ".env"
     azure = PROVIDER_BY_VALUE["azure-openai"]

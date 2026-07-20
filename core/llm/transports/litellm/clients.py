@@ -56,6 +56,7 @@ class LiteLLMAgentClient:
         api_key_env: str | None = None,
         api_key_default: str = "",
         temperature: float | None = None,
+        extra_completion_kwargs: dict[str, Any] | None = None,
         credential_resolver: Callable[[str], str] | None = None,
         completion_func: Callable[..., Any] | None = None,
     ) -> None:
@@ -66,6 +67,7 @@ class LiteLLMAgentClient:
         self._api_key_env = api_key_env
         self._api_key_default = api_key_default
         self._temperature = temperature
+        self._extra_completion_kwargs = dict(extra_completion_kwargs or {})
         self._credential_resolver = credential_resolver
         self._completion_func = completion_func
 
@@ -112,6 +114,8 @@ class LiteLLMAgentClient:
             kwargs["api_version"] = self._api_version
         if self._temperature is not None:
             kwargs["temperature"] = self._temperature
+        if self._extra_completion_kwargs:
+            kwargs.update(self._extra_completion_kwargs)
         if tools:
             kwargs["tools"] = tools
             kwargs["tool_choice"] = "auto"
@@ -156,9 +160,11 @@ class LiteLLMLLMClient:
         api_version: str | None = None,
         api_key_env: str | None = None,
         api_key_default: str = "",
+        extra_completion_kwargs: dict[str, Any] | None = None,
         credential_resolver: Callable[[str], str] | None = None,
         completion_func: Callable[..., Any] | None = None,
         usage_callback: Callable[[str, int | None, int | None], object] | None = None,
+        provider_label: str | None = None,
     ) -> None:
         self._litellm_model = litellm_model
         fallback = (model_fallback or "").strip()
@@ -169,11 +175,15 @@ class LiteLLMLLMClient:
         self._api_version = api_version
         self._api_key_env = api_key_env
         self._api_key_default = api_key_default
+        self._extra_completion_kwargs = dict(extra_completion_kwargs or {})
         self._credential_resolver = credential_resolver
         self._completion_func = completion_func
         self._usage_callback = usage_callback
-        label = (api_key_env or "").removesuffix("_API_KEY").replace("_", " ").title()
-        self._provider_label = label or "LiteLLM"
+        if provider_label:
+            self._provider_label = provider_label
+        else:
+            label = (api_key_env or "").removesuffix("_API_KEY").replace("_", " ").title()
+            self._provider_label = label or "LiteLLM"
 
     def with_config(self, **_kwargs: Any) -> LiteLLMLLMClient:
         return self
@@ -231,6 +241,8 @@ class LiteLLMLLMClient:
             kwargs["api_version"] = self._api_version
         if self._temperature is not None:
             kwargs["temperature"] = self._temperature
+        if self._extra_completion_kwargs:
+            kwargs.update(self._extra_completion_kwargs)
         return kwargs
 
     def _rebuild_after_model_fallback(self, prompt_or_messages: Any) -> dict[str, Any] | None:

@@ -19,6 +19,7 @@ from config.config import (
     NVIDIA_REASONING_MODEL,
     OPENAI_REASONING_MODEL,
     OPENROUTER_REASONING_MODEL,
+    VERTEX_REASONING_MODEL,
 )
 from config.llm_auth.provider_catalog import require_provider_spec
 from config.local_env import PROJECT_ROOT as PROJECT_ROOT
@@ -179,6 +180,13 @@ GEMINI_MODELS = (
     ModelOption(value="gemini-3.1-flash-lite-preview", label="Gemini 3.1 Flash-Lite (preview)"),
     ModelOption(value="gemini-3.1-flash-image-preview", label="Gemini 3.1 Flash Image (preview)"),
     ModelOption(value="gemini-3-pro-image-preview", label="Gemini 3 Pro Image (preview)"),
+)
+
+VERTEX_MODELS = (
+    ModelOption(value=VERTEX_REASONING_MODEL, label="Gemini 2.5 Pro (Vertex)"),
+    ModelOption(value="gemini-2.5-flash", label="Gemini 2.5 Flash (Vertex)"),
+    ModelOption(value="gemini-2.0-flash", label="Gemini 2.0 Flash (Vertex)"),
+    ModelOption(value="gemini-2.0-flash-lite", label="Gemini 2.0 Flash-Lite (Vertex)"),
 )
 
 NVIDIA_MODELS = (
@@ -705,6 +713,25 @@ SUPPORTED_PROVIDERS = (
         endpoint_env="AZURE_OPENAI_BASE_URL",
         api_version_env="AZURE_OPENAI_API_VERSION",
         credential_default="https://your-resource.openai.azure.com",
+        allow_custom_models=True,
+    ),
+    ProviderOption(
+        value="vertex",
+        label="Google Vertex AI (Gemini)",
+        group="Hosted providers",
+        # Ambient auth: ADC (gcloud application-default login) or service-account JSON.
+        api_key_env="",
+        model_env="VERTEX_REASONING_MODEL",
+        default_model=VERTEX_REASONING_MODEL,
+        models=VERTEX_MODELS,
+        legacy_model_env="VERTEX_MODEL",
+        toolcall_model_env="VERTEX_TOOLCALL_MODEL",
+        classification_model_env="VERTEX_CLASSIFICATION_MODEL",
+        endpoint_env="VERTEX_PROJECT",
+        api_version_env="VERTEX_LOCATION",
+        credential_label="GCP project / ADC",
+        credential_secret=False,
+        credential_kind="none",
         allow_custom_models=True,
     ),
     ProviderOption(

@@ -132,6 +132,18 @@ PROVIDER_SPECS: tuple[ProviderSpec, ...] = (
         allow_custom_models=True,
     ),
     ProviderSpec(
+        value="vertex",
+        label="Google Vertex AI (Gemini)",
+        credential_kind="ambient",
+        model_env="VERTEX_REASONING_MODEL",
+        legacy_model_env="VERTEX_MODEL",
+        toolcall_model_env="VERTEX_TOOLCALL_MODEL",
+        classification_model_env="VERTEX_CLASSIFICATION_MODEL",
+        endpoint_env="VERTEX_PROJECT",
+        api_version_env="VERTEX_LOCATION",
+        allow_custom_models=True,
+    ),
+    ProviderSpec(
         value="bedrock",
         label="Amazon Bedrock (IAM auth)",
         credential_kind="ambient",
